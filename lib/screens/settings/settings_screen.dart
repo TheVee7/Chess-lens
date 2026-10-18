@@ -138,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     height: 1.4,
                   ),
                 ),
-                if (extra != null) extra,
+                ?extra,
               ],
             ),
           ),

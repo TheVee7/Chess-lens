@@ -1,0 +1,99 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-release:
+    name: Build & Release Android APKs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Configure Keystore Signing (if secrets present)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Decoding release keystore..."
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release.jks
+          EOF
+            echo "Keystore configured successfully."
+          else
+            echo "No keystore secret found. Building with fallback signing."
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build split APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Prepare Release Artifacts & Checksums
+        id: prepare_artifacts
+        run: |
+          TAG="${{ github.ref_name }}"
+          mkdir -p release_assets
+          
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "release_assets/ChessLens-${TAG}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "release_assets/ChessLens-${TAG}-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "release_assets/ChessLens-${TAG}-x86_64.apk"
+          
+          cd release_assets
+          sha256sum *.apk > checksums-sha256.txt
+          cat checksums-sha256.txt
+          cd ..
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_assets/*
+          name: "ChessLens ${{ github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            ## ♟️ ChessLens ${{ github.ref_name }}
+            
+            Free, open-source chess game review for Android. Stockfish engine analyzes your moves directly on your device, and an optional Google Gemini AI coach explains tactical mistakes in plain English.
+            
+            ### 📥 Downloads
+            - **arm64-v8a (Recommended)**: `ChessLens-${{ github.ref_name }}-arm64-v8a.apk` (Supports nearly all modern Android phones)
+            - **armeabi-v7a**: `ChessLens-${{ github.ref_name }}-armeabi-v7a.apk` (Older 32-bit Android phones)
+            - **x86_64**: `ChessLens-${{ github.ref_name }}-x86_64.apk` (Android tablets / emulators)
+            
+            ### 🔐 Integrity Check
+            Verify your download using `checksums-sha256.txt` attached below.
+            
+            ### 📱 Installation Instructions
+            1. Download the APK file on your phone.
+            2. Open it and allow *"Install unknown apps"* if prompted by your browser or file manager.
+            3. If Google Play Protect shows a prompt ("Unrecognized app"), tap **More details** → **Install anyway**.
+            4. (Optional) Open **Settings** in ChessLens and add a free Gemini API key from Google AI Studio to enable plain-English tactical coaching.
+            
+            ---
+            *Licensed under GPL-3.0. Stockfish source code and details are available in the repository.*

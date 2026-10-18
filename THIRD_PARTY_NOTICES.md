@@ -6,9 +6,10 @@ ChessLens integrates or links with the following third-party libraries and softw
 
 ### 1. Stockfish Chess Engine
 - **Source**: https://github.com/official-stockfish/Stockfish
+- **Flutter Wrapper**: https://github.com/frost-tb-voo/stockfish-flutter (via pub.dev package `stockfish: ^1.8.1`)
 - **License**: GNU General Public License v3.0 (GPL-3.0)
 - **Copyright**: Copyright (c) 2008-2024 The Stockfish developers (see AUTHORS file in Stockfish repo).
-- **Notice**: Stockfish is free software licensed under the GPL-3.0. In compliance with the GPL-3.0, the complete corresponding source code for the bundled Stockfish engine build is included in this repository under `packages/flutter_stockfish_plugin`.
+- **Notice**: Stockfish is free software licensed under the GPL-3.0. In compliance with the GPL-3.0, the complete corresponding source code for the Stockfish engine and Flutter FFI wrapper is publicly available at the upstream repositories linked above and within the open-source dependencies of this project.
 
 ---
 
